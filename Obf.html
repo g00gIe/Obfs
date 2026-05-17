@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEC//TERM :: LOCKDOWN PROTOCOL</title>
+<!--
+  ╔══════════════════════════════════════════════╗
+  ║  CLASSIFIED SYSTEM  ::  NODE-7734            ║
+  ║  dcyFLAG?: Burnz{y0u_w1sh_1t_w4s_34sy}  ║
+  ║  Unauthorized access is a federal offense    ║
+  ╚══════════════════════════════════════════════╝
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --fg:#00ff41;
+  --dim:#005514;
+  --bright:#80ffaa;
+  --red:#ff2255;
+  --amber:#ffaa00;
+  --cyan:#00ffee;
+  --bg:#020c04;
+  --panel:#040f06;
+  /* system-auth-vector (encoded :: xor-0x1b) */
+  --sys-auth:"nuwtxp";
+  /* auth-encoding: xor-0x1b */
+}
+
+html,body{width:100%;height:100%;background:var(--bg);overflow:hidden;cursor:text}
+
+
+body::before{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(
+    to bottom,
+    transparent 0,transparent 3px,
+    rgba(0,0,0,.18) 3px,rgba(0,0,0,.18) 4px
+  );
+  pointer-events:none;z-index:900;
+}
+
+/* CRT vignette */
+body::after{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 80% 80% at 50% 50%,transparent 55%,rgba(0,0,0,.85) 100%);
+  pointer-events:none;z-index:901;
+}
+
+@keyframes flicker{
+  0%,92%,94%,96%,100%{opacity:1}
+  93%{opacity:.85}95%{opacity:.95}
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes slideIn{from{transform:translateY(-6px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes glitch{
+  0%,100%{clip-path:inset(0 0 100% 0);transform:translateX(0)}
+  10%{clip-path:inset(20% 0 40% 0);transform:translateX(-3px)}
+  20%{clip-path:inset(60% 0 10% 0);transform:translateX(3px)}
+  30%{clip-path:inset(5% 0 80% 0);transform:translateX(0)}
+  40%{clip-path:inset(45% 0 20% 0);transform:translateX(-2px)}
+  50%{clip-path:inset(0 0 0 0);transform:translateX(0)}
+}
+@keyframes scanReveal{
+  from{clip-path:inset(0 100% 0 0)}
+  to{clip-path:inset(0 0 0 0)}
+}
+@keyframes pulseGlow{
+  0%,100%{text-shadow:0 0 10px var(--fg),0 0 20px var(--fg)}
+  50%{text-shadow:0 0 20px var(--fg),0 0 40px var(--fg),0 0 60px var(--fg)}
+}
+@keyframes flagReveal{
+  0%{letter-spacing:20px;opacity:0;filter:blur(8px)}
+  60%{letter-spacing:6px;opacity:.8;filter:blur(2px)}
+  100%{letter-spacing:3px;opacity:1;filter:blur(0)}
+}
+@keyframes progressFill{from{width:0}to{width:100%}}
+@keyframes rgbShift{
+  0%,100%{text-shadow:2px 0 var(--red),-2px 0 var(--cyan),0 0 20px #ffff00}
+  50%{text-shadow:-2px 0 var(--red),2px 0 var(--cyan),0 0 30px #ffff00}
+}
+
+#rain{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;opacity:.06}
+
+#term{
+  position:relative;z-index:10;
+  width:100%;height:100%;
+  display:flex;flex-direction:column;
+  font-family:'Share Tech Mono','Courier New',monospace;
+  color:var(--fg);
+  animation:flicker 12s infinite;
+}
+
+
+#hdr{
+  background:var(--panel);
+  border-bottom:1px solid var(--dim);
+  padding:10px 18px 8px;
+  flex-shrink:0;
+}
+
+.ascii{
+  font-family:'VT323',monospace;
+  font-size:clamp(7px,1.4vw,15px);
+  line-height:1.15;
+  color:var(--fg);
+  text-shadow:0 0 8px var(--fg);
+  white-space:pre;
+  animation:pulseGlow 4s ease-in-out infinite;
+  overflow:hidden;
+}
+
+.sbar{
+  display:flex;justify-content:space-between;align-items:center;
+  font-size:11px;color:var(--dim);
+  margin-top:6px;padding-top:6px;
+  border-top:1px solid #011a07;
+  flex-wrap:wrap;gap:4px;
+}
+.sbar .alrt{color:var(--red);animation:blink .9s step-end infinite}
+.sbar .ok{color:var(--fg)}
+
+
+#log{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  padding:10px 18px 4px;
+  font-size:clamp(11px,1.4vw,13.5px);
+  line-height:1.75;
+  scroll-behavior:smooth;
+}
+#log::-webkit-scrollbar{width:3px}
+#log::-webkit-scrollbar-track{background:transparent}
+#log::-webkit-scrollbar-thumb{background:var(--dim)}
+
+.ln{display:block;animation:slideIn .15s ease both}
+.ln.dim{color:var(--dim)}
+.ln.warn{color:var(--amber)}
+.ln.err{color:var(--red)}
+.ln.sys{color:var(--cyan)}
+.ln.ok{color:var(--bright)}
+.ln.echo{color:var(--bright);text-shadow:0 0 4px var(--fg)}
+.ln.blank{display:block;height:.3em}
+
+
+.ln.bar{
+  color:var(--fg);font-size:.85em;
+  display:block;overflow:hidden;
+  position:relative;
+}
+.ln.bar span{
+  display:block;
+  background:var(--fg);height:12px;
+  animation:progressFill .6s ease forwards;
+}
+.ln.flag-head{
+  color:#ffff00;
+  font-size:clamp(13px,1.8vw,17px);
+  font-weight:bold;
+  letter-spacing:3px;
+  animation:flagReveal .8s ease forwards, rgbShift 2s ease-in-out 1s infinite;
+  text-transform:uppercase;
+}
+.ln.flag-val{
+  color:#ffff00;
+  font-size:clamp(14px,2vw,20px);
+  letter-spacing:4px;
+  font-family:'VT323',monospace;
+  animation:flagReveal .9s .4s ease both, rgbShift 1.5s ease-in-out 1.3s infinite;
+}
+.ln.flag-box{
+  color:var(--amber);
+  font-size:clamp(11px,1.5vw,14px);
+  border-left:3px solid var(--amber);
+  padding-left:10px;
+  margin:2px 0;
+}
+
+/* ── INPUT ROW ── */
+#inprow{
+  flex-shrink:0;
+  display:flex;align-items:center;
+  padding:8px 18px 12px;
+  border-top:1px solid var(--dim);
+  background:var(--panel);
+  gap:0;
+}
+.prompt{
+  color:var(--bright);
+  white-space:nowrap;
+  text-shadow:0 0 6px var(--fg);
+  font-size:clamp(11px,1.4vw,13.5px);
+  user-select:none;
+}
+#cmd{
+  flex:1;
+  background:transparent;border:none;outline:none;
+  color:var(--fg);
+  font-family:'Share Tech Mono','Courier New',monospace;
+  font-size:clamp(11px,1.4vw,13.5px);
+  caret-color:var(--fg);
+  text-shadow:0 0 6px var(--fg);
+  min-width:0;
+}
+</style>
+</head>
+<body>
+
+<canvas id="rain"></canvas>
+
+<!--
+  data-store :: payload reconstruction segments
+  segment-2 ::
+  DO NOT MODIFY
+-->
+<div id="_dp"
+  aria-hidden="true"
+  data-s2="116,48,48,108,115,95"
+  style="position:absolute;left:-99999px;width:1px;height:1px;overflow:hidden;pointer-events:none">
+</div>
+
+<div id="term">
+  <div id="hdr">
+    <div class="ascii">
+ ███████╗███████╗ ██████╗    ████████╗███████╗██████╗ ███╗   ███╗
+ ██╔════╝██╔════╝██╔════╝       ██║   ██╔════╝██╔══██╗████╗ ████║
+ ███████╗█████╗  ██║            ██║   █████╗  ██████╔╝██╔████╔██║
+ ╚════██║██╔══╝  ██║            ██║   ██╔══╝  ██╔══██╗██║╚██╔╝██║
+ ███████║███████╗╚██████╗       ██║   ███████╗██║  ██║██║ ╚═╝ ██║
+ ╚══════╝╚══════╝ ╚═════╝       ╚═╝   ╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝</div>
+    <div class="sbar">
+      <span>SEC//TERM v2.4.1 &nbsp;::&nbsp; NODE-7734 &nbsp;::&nbsp; KERNEL 5.x.0-sec</span>
+      <span class="alrt">⚠ LOCKDOWN PROTOCOL ACTIVE</span>
+      <span class="ok" id="ts">--:--:--</span>
+    </div>
+  </div>
+
+  <div id="log"></div>
+
+  <div id="inprow">
+    <span class="prompt">root@SEC-TERM:~#&nbsp;</span>
+    <input id="cmd" type="text" autocomplete="off" spellcheck="false" autofocus>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  SEC//TERM SECURITY MODULE  ::  v4.2.1
+//  Build: 20240315-REDACTED
+//  [WARNING] Reverse engineering this module is a criminal
+//  offense under sections 1030(a)(2) and 1030(a)(5) of the
+//  Computer Fraud and Abuse Act.
+// ============================================================
+
+// Minified + obfuscated intentionally. Any resemblance to
+// readable code is purely coincidental.
+
+!function($w,$d){
+  'use strict';
+
+  // ── subsystem registry (base64 encoded, index-addressed) ──
+  // Tampering with this array will corrupt payload reconstruction.
+  var _0x4a7f = [
+    "QnVybnp7ZDN2Xw==",  // [0] ::   
+    "dGhpczFzNGZha2U=",  // [1] ::     
+    "c2Nhbl9yZXN1bHQ=",  // [2] :: 
+    "Zmxhz19kZWNveQ==",  // [3] :: 
+  ];
+
+  // Payload segment 3 :: XOR-encoded (key: 0x1b)
+  // Reconstruct: arr.map(c => String.fromCharCode(c ^ 0x1b)).join('')
+  var _0xbeef = [118,47,104,111,40,105,102];
+
+  // Authorization challenge-response vector :: XOR-encoded (key: 0x1b)
+  // It is a cryptographic response token.
+  var _0xcafe = [110,117,119,116,120,112];
+
+  // Dcy base64 of "Burnz{f4k3_fl4g_g3t_r3kt}"
+  var _0xdead = "QnVybnp7ZjRrM19mbDRnX2czdF9yM2t0fQ==";
+
+  // ── state machine ──
+  var _S = {boot:false,scanned:false,unlocked:false,tries:0,hist:[],hi:-1};
+
+  // ── DOM ──
+  var $log  = $d.getElementById('log');
+  var $inp  = $d.getElementById('cmd');
+  var $dp   = $d.getElementById('_dp');
+  var $ts   = $d.getElementById('ts');
+
+  // ── clock ──
+  setInterval(function(){
+    var n=new Date();
+    $ts.textContent=[n.getHours(),n.getMinutes(),n.getSeconds()]
+      .map(function(v){return String(v).padStart(2,'0')}).join(':');
+  },1000);
+
+  // ── matrix rain ──
+  (function(){
+    var cv=$d.getElementById('rain');
+    var cx=cv.getContext('2d');
+    var W,H,cols,drops;
+    var ch='0123456789ABCDEF<>{}[]$#@!^&*=+~%';
+    function init(){
+      W=cv.width=window.innerWidth;
+      H=cv.height=window.innerHeight;
+      cols=Math.floor(W/16)|0;
+      drops=Array.from({length:cols},function(){return Math.random()*H/16|0});
+    }
+    function frame(){
+      cx.fillStyle='rgba(2,12,4,0.13)';cx.fillRect(0,0,W,H);
+      cx.font='13px Share Tech Mono';
+      drops.forEach(function(y,i){
+        cx.fillStyle=i%7===0?'#80ffaa':'#00ff41';
+        cx.fillText(ch[Math.random()*ch.length|0],i*16,y*16);
+        if(y*16>H&&Math.random()>.975)drops[i]=0;else drops[i]++;
+      });
+    }
+    init();setInterval(frame,45);
+    window.addEventListener('resize',init);
+  })();
+
+  // ── print helpers ──
+  function _ln(txt,cls,delay){
+    return new Promise(function(res){
+      setTimeout(function(){
+        var el=$d.createElement('span');
+        el.className='ln'+(cls?' '+cls:'');
+        if(cls==='bar'){
+          el.innerHTML='<span></span>';
+        } else {
+          el.textContent=txt;
+        }
+        $log.appendChild(el);
+        $log.appendChild($d.createElement('br'));
+        $log.scrollTop=$log.scrollHeight;
+        res();
+      },delay||0);
+    });
+  }
+
+  function _seq(lines,base){
+    return lines.reduce(function(p,l,i){
+      return p.then(function(){
+        return _ln(l[0],l[1],(base!==undefined?base:55)*(i===0?1:1));
+      });
+    },Promise.resolve());
+  }
+
+  // ── payload reconstruction (obfuscated closure) ──
+  //
+  //   ┌─────────────────────────────────────────────────────┐
+  //   │  This closure captures three encoded payload        │
+  //   │  segments and reconstructs the final payload only   │
+  //   │  when the correct auth token is provided.           │
+  //   │  Attempting to call _assemble() directly from the   │
+  //   │  console will succeed — that is intentional.        │
+  //   │  The challenge is finding that this function exists. │
+  //   └─────────────────────────────────────────────────────┘
+  var _assemble=(function(){
+    var _s1=_0x4a7f[0];          // Base64 segment
+    var _s2=$dp;                  // CharCode segment (DOM data-attr)
+    var _s3=_0xbeef;              // XOR-0x1b segment
+    return function(){
+      var _p1=atob(_s1);
+      var _p2=_s2['dataset']['s2']['split'](',')
+              ['map'](Number)
+              ['map'](function(_c){return String['fromCharCode'](_c)})
+              ['join']('');
+      var _p3=_s3['map'](function(_c){return String['fromCharCode'](_c^0x1b)})['join']('');
+      return _p1+_p2+_p3;
+    };
+  })();
+
+  // ── auth verification ──
+  function _verify(raw){
+    var s=raw.trim();
+    if(s.length!==_0xcafe.length)return false;
+    return s.split('').every(function(c,i){return c.charCodeAt(0)^0x1b===_0xcafe[i];});
+  }
+
+  // ── flag reveal sequence ──
+  function _reveal(){
+    var flag=_assemble();
+    return _seq([
+      ['','blank'],
+      ['','blank'],
+    ],0).then(function(){
+      return _ln('','blank',200);
+    }).then(function(){
+      return _seq([
+        ['╔══════════════════════════════════════════════╗','sys'],
+        ['║  AUTHORIZATION ACCEPTED :: LEVEL 0 CLEARANCE ║','sys'],
+        ['╚══════════════════════════════════════════════╝','sys'],
+      ],0);
+    }).then(function(){
+      return _ln('','blank',300);
+    }).then(function(){
+      return _seq([
+        ['[*] Verifying cryptographic signature...','dim'],
+        ['[*] Decoding payload segment 1  ::  BASE64','dim'],
+        ['[*] Decoding payload segment 2  ::  CHARCODE','dim'],
+        ['[*] Decoding payload segment 3  ::  XOR-0x1b','dim'],
+      ],180);
+    }).then(function(){
+      return _ln('','blank',200);
+    }).then(function(){
+      return _ln('[*] Reconstructing payload...','dim',0);
+    }).then(function(){
+      return _ln('','bar',400);
+    }).then(function(){
+      return _ln('','blank',300);
+    }).then(function(){
+      return _seq([
+        ['╔══════════════════════════════════════════════╗','flag-box'],
+        ['║           ★  PAYLOAD RECOVERED  ★            ║','flag-box'],
+        ['╠══════════════════════════════════════════════╣','flag-box'],
+      ],0);
+    }).then(function(){
+      return _ln('','blank',50);
+    }).then(function(){
+      return _ln('  ► FLAG ACQUIRED','flag-head',0);
+    }).then(function(){
+      return _ln('','blank',80);
+    }).then(function(){
+      return _ln('  '+flag,'flag-val',200);
+    }).then(function(){
+      return _ln('','blank',80);
+    }).then(function(){
+      return _seq([
+        ['╚══════════════════════════════════════════════╝','flag-box'],
+        ['','blank'],
+        ['[✓] Submit this flag to complete the challenge.','ok'],
+        ['[✓] Congratulations — you read the source.','ok'],
+        ['','blank'],
+      ],0);
+    });
+  }
+
+
+  var _cmds={
+
+    'help':function(){
+      return _seq([
+        ['','blank'],
+        ['  Available commands:',''],
+        ['','blank'],
+        ['  help         — show this help','dim'],
+        ['  whoami       — print current identity','dim'],
+        ['  ls           — list directory contents','dim'],
+        ['  scan         — run system diagnostic','dim'],
+        ['  clear        — clear terminal output','dim'],
+        ['','blank'],
+        ['  [!] Classified commands are not listed here.','warn'],
+        ['  [!] Read the system. The answer is in the code.','warn'],
+        ['','blank'],
+      ],0);
+    },
+
+    'whoami':function(){
+      return _seq([
+        ['','blank'],
+        ['uid=0(root) gid=0(root) groups=0(root)',''],
+        ['session  : UNAUTHORIZED','warn'],
+        ['clearance: NONE','err'],
+        ['origin   : UNKNOWN','err'],
+        ['','blank'],
+      ],0);
+    },
+
+    'ls':function(){
+      return _seq([
+        ['','blank'],
+        ['total 12','dim'],
+        ['drwx------  2 root root 4096 Mar 15 00:00  .classified/','dim'],
+        ['drwx------  2 root root 4096 Mar 15 00:00  .sys/','dim'],
+        ['-rw-------  1 root root  512 Mar 15 00:00  flag.txt','warn'],
+        ['-r--------  1 root root  256 Mar 15 00:00  payload.dat','warn'],
+        ['-rw-r--r--  1 root root    0 Mar 15 00:00  README',''],
+        ['','blank'],
+      ],0);
+    },
+
+    'ls -la':function(){return _cmds['ls']();},
+    'ls -al':function(){return _cmds['ls']();},
+
+    'cat flag.txt':function(){
+      _S.tries++;
+      return _seq([
+        ['','blank'],
+        ['  cat: flag.txt: Permission denied','err'],
+        ['  [NOTICE] Unauthorized read attempt logged.','warn'],
+        ['  [NOTICE] User: intruder  ::  Attempt #'+_S.tries,'warn'],
+        ['','blank'],
+      ],0);
+    },
+
+    'cat payload.dat':function(){
+      return _seq([
+        ['','blank'],
+        ['  cat: payload.dat: Permission denied','err'],
+        ['  [HINT] Run "scan" to inspect payload metadata.','dim'],
+        ['','blank'],
+      ],0);
+    },
+
+    'cat README':function(){
+      return _seq([
+        ['','blank'],
+        ['  ┌─────────────────────────────────────────┐','dim'],
+        ['  │  CLASSIFIED SYSTEM — NODE-7734           │','dim'],
+        ['  │                                          │','dim'],
+        ['  │  This terminal is under lockdown.        │','dim'],
+        ['  │  A payload has been secured within the   │','dim'],
+        ['  │  system using layered encoding schemes.  │','dim'],
+        ['  │                                          │','dim'],
+        ['  │  The authorization sequence is hidden    │','dim'],
+        ['  │  in plain sight. Read the source.        │','dim'],
+        ['  │                                          │','dim'],
+        ['  │  Three segments. Three encodings.        │','dim'],
+        ['  │  One key to rule them all.               │','dim'],
+        ['  └─────────────────────────────────────────┘','dim'],
+        ['','blank'],
+      ],0);
+    },
+
+    'scan':function(){
+      _S.scanned=true;
+      return _seq([
+        ['','blank'],
+        ['[*] Initializing payload scanner...','sys'],
+      ],0).then(function(){
+        return _seq([
+          ['[+] NODE-7734 :: ONLINE',''],
+          ['[+] Kernel  :: 5.x.0-sec-hardened','dim'],
+          ['[+] Uptime  :: 47d 11h 33m','dim'],
+          ['[+] Probing local subsystems...','dim'],
+        ],110);
+      }).then(function(){
+        return _ln('','blank',200);
+      }).then(function(){
+        return _seq([
+          ['[+] Payload located :: /sys/secure/payload.dat','warn'],
+          ['[+] Payload partitioned into 3 segments:','warn'],
+          ['','blank'],
+          ['    ┌────────────────────────────────────────────────────┐','dim'],
+          ['    │ SEG-1 │ Encoding : BASE64                          │','dim'],
+          ['    │       │ Data     : QnVybnp7ZDN2Xw==                │','dim'],
+          ['    ├───────┼────────────────────────────────────────────┤','dim'],
+          ['    │ SEG-2 │ Encoding : CHARCODE                        │','dim'],
+          ['    │       │ Data     : 116,48,48,108,115,95            │','dim'],
+          ['    ├───────┼────────────────────────────────────────────┤','dim'],
+          ['    │ SEG-3 │ Encoding : XOR (key: 0x1b)                 │','dim'],
+          ['    │       │ Data     : [118,47,104,111,40,105,102]     │','dim'],
+          ['    └────────────────────────────────────────────────────┘','dim'],
+          ['','blank'],
+          ['[!] Authorization vector required to reconstruct payload:','warn'],
+          ['[!] Auth token  : [110,117,119,116,120,112]','warn'],
+          ['[!] Token enc   : XOR-0x1b (same key as SEG-3)','warn'],
+          ['[!] Token length: 6 characters','warn'],
+          ['','blank'],
+          ['[*] Awaiting authorization...','sys'],
+          ['','blank'],
+        ],130);
+      });
+    },
+
+    'decode':function(){
+      return _seq([
+        ['','blank'],
+        ['  Usage: decode <encoding> <data>','dim'],
+        ['  Supported: base64, xor, charcode','dim'],
+        ['  [!] Interactive decode disabled at clearance level 0.','err'],
+        ['','blank'],
+      ],0);
+    },
+
+    'sudo unlock':function(){
+      return _seq([
+        ['','blank'],
+        ['  sudo: This incident has been reported.','err'],
+        ['  sudo: Nice try.','warn'],
+        ['','blank'],
+      ],0);
+    },
+
+    'sudo su':function(){
+      return _seq([['  [!] Already root. Still locked out. Skill issue.','warn']],0);
+    },
+
+    'sudo -i':function(){return _cmds['sudo su']();},
+
+    'su root':function(){
+      return _seq([
+        ['  Password:',''],
+        ['  su: Authentication failure','err'],
+        ['','blank'],
+      ],0);
+    },
+
+    'strings payload.dat':function(){
+      return _seq([
+        ['','blank'],
+        ['  strings: payload.dat: Permission denied','err'],
+        ['  [HINT] The strings are already visible. Look harder.','dim'],
+        ['','blank'],
+      ],0);
+    },
+
+    'python3':function(){
+      return _seq([
+        ['  Python 3.11.2 (sec-hardened)','dim'],
+        ['  [!] Interactive interpreter disabled.','err'],
+        ['','blank'],
+      ],0);
+    },
+
+    'python':function(){return _cmds['python3']();},
+    'node':function(){return _cmds['python3']();},
+
+    'history':function(){
+      var h=_S.hist.slice(0,10);
+      if(!h.length) return _seq([['  No history.','dim']],0);
+      var lines=[['','blank']];
+      h.forEach(function(c,i){lines.push(['  '+(i+1)+'  '+c,'dim']);});
+      lines.push(['','blank']);
+      return _seq(lines,0);
+    },
+
+    'uname -a':function(){
+      return _seq([['  Linux SEC-TERM 5.x.0-sec-hardened #1 SMP PREEMPT Mon Mar 15 00:00:00 UTC 2024 x86_64 GNU/Linux','dim']],0);
+    },
+
+    'ps':function(){
+      return _seq([
+        ['','blank'],
+        ['  PID   CMD','dim'],
+        ['    1   /sbin/init','dim'],
+        ['  337   lockdown_daemon','dim'],
+        ['  338   payload_guardian','dim'],
+        ['  339   sec-term','dim'],
+        ['','blank'],
+      ],0);
+    },
+
+    'id':function(){return _cmds['whoami']();},
+
+    'exit':function(){
+      return _seq([
+        ['  [!] Exit is disabled. You are staying until you find it.','warn'],
+        ['','blank'],
+      ],0);
+    },
+
+    'quit':function(){return _cmds['exit']();},
+    'q':function(){return _cmds['exit']();},
+
+    'clear':function(){
+      $log.innerHTML='';
+      return Promise.resolve();
+    },
+
+    '.help':function(){
+      return _seq([
+        ['','blank'],
+        ['  [META] Fine. Here is a nudge.','warn'],
+        ['','blank'],
+        ['  1) Run "scan" — read the output carefully.','dim'],
+        ['  2) Three payload segments with three encodings.','dim'],
+        ['  3) An auth token is shown — it is XOR-0x1b encoded.','dim'],
+        ['  4) Decode the auth token with key 0x1b.','dim'],
+        ['  5) Type what you find.','dim'],
+        ['','blank'],
+        ['  The flag assembles itself automatically.','dim'],
+        ['','blank'],
+      ],0);
+    },
+  };
+
+  // ── boot sequence ──
+  function _boot(){
+    var lines=[
+      ['','blank'],
+      ['  ┌─────────────────────────────────────────────────────┐','sys'],
+      ['  │  INITIATING SECURE BOOT SEQUENCE...                 │','sys'],
+      ['  └─────────────────────────────────────────────────────┘','sys'],
+      ['','blank'],
+      ['  [OK] Loading kernel modules...','dim'],
+      ['  [OK] Mounting encrypted volumes...','dim'],
+      ['  [OK] Starting lockdown daemon...','dim'],
+      ['  [OK] Activating payload guardian...','dim'],
+      ['  [OK] Initializing network interfaces...','dim'],
+      ['  [!!] Unauthorized intrusion detected :: logging...','err'],
+      ['  [!!] LOCKDOWN PROTOCOL ENGAGED :: all auth revoked','err'],
+      ['','blank'],
+      ['  ┌─────────────────────────────────────────────────────┐','warn'],
+      ['  │  NOTICE: This system is LOCKED.                     │','warn'],
+      ['  │  A classified payload is stored within.             │','warn'],
+      ['  │  Authorization is required to access it.            │','warn'],
+      ['  │  The authorization sequence is embedded here.       │','warn'],
+      ['  │  Find it.                                           │','warn'],
+      ['  └─────────────────────────────────────────────────────┘','warn'],
+      ['','blank'],
+      ['  Type "help" for available commands.','dim'],
+      ['  Type "scan" to inspect the system.','dim'],
+      ['','blank'],
+    ];
+    _seq(lines,60).then(function(){_S.boot=true;});
+  }
+
+  // ── command dispatcher ──
+  function _dispatch(raw){
+    var input=raw.trim();
+    if(!input)return Promise.resolve();
+
+    _S.hist.unshift(input);if(_S.hist.length>50)_S.hist.pop();
+    _S.hi=-1;
+
+    // echo
+    var echo=$d.createElement('span');
+    echo.className='ln echo';
+    echo.textContent='root@SEC-TERM:~# '+input;
+    $log.appendChild(echo);
+    $log.appendChild($d.createElement('br'));
+
+    var key=input.toLowerCase();
+
+   
+    if(_verify(key)){
+      if(_S.unlocked){
+        return _seq([['  [!] Payload already reconstructed.','warn']],0);
+      }
+      _S.unlocked=true;
+      return _reveal();
+    }
+
+    // match known commands
+    if(_cmds[key])return _cmds[key]();
+
+    // partial matches / aliases
+    if(key.startsWith('cat '))return (_cmds['cat flag.txt']||_cmds['cat README']||function(){
+      return _seq([['  cat: '+key.slice(4)+': No such file or directory','err']],0);
+    })();
+
+    if(key==='man unlock'||key==='man payload'||key==='man sec-term'){
+      return _seq([
+        ['','blank'],
+        ['  No manual entry for '+key.slice(4)+'.','dim'],
+        ['  Have you tried reading the source?','dim'],
+        ['','blank'],
+      ],0);
+    }
+
+    if(key.indexOf('grep')!==-1){
+      return _seq([
+        ['  [!] grep: permission denied on encrypted fs','err'],
+        ['','blank'],
+      ],0);
+    }
+
+    if(key==='unlock'){
+      // wrong casing or extra space — give nothing away
+      return _seq([
+        ['  bash: unlock: command not found','err'],
+        ['','blank'],
+      ],0);
+    }
+
+    // default
+    return _seq([
+      ['  bash: '+input+': command not found','err'],
+      ['  Type "help" to see available commands.','dim'],
+      ['','blank'],
+    ],0);
+  }
+
+  // ── input wiring ──
+  $inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){
+      var v=$inp.value;
+      $inp.value='';
+      $inp.disabled=true;
+      _dispatch(v).then(function(){$inp.disabled=false;$inp.focus();});
+    } else if(e.key==='ArrowUp'){
+      e.preventDefault();
+      _S.hi=Math.min(_S.hi+1,_S.hist.length-1);
+      if(_S.hist[_S.hi]!==undefined)$inp.value=_S.hist[_S.hi];
+    } else if(e.key==='ArrowDown'){
+      e.preventDefault();
+      _S.hi=Math.max(_S.hi-1,-1);
+      $inp.value=_S.hi===-1?'':(_S.hist[_S.hi]||'');
+    } else if(e.key==='l'&&e.ctrlKey){
+      e.preventDefault();
+      _cmds['clear']();
+    } else if(e.key==='c'&&e.ctrlKey){
+      e.preventDefault();
+      $inp.value='';
+      _ln('^C','err',0);
+    }
+  });
+
+  // click anywhere to focus input
+  document.addEventListener('click',function(){$inp.focus();});
+
+  // ── console easter egg ──
+  // Overwrite console to taunt devs who just console.log everything
+  var _origLog=console.log.bind(console);
+  console.log=function(){
+    _origLog.apply(console,arguments);
+    _origLog('%c[SEC//TERM] Nice try. The payload isn\'t in the console.','color:#00ff41;font-family:monospace;font-size:12px');
+    _origLog('%c[SEC//TERM] Hint: try _assemble() once you find the auth token.','color:#ffaa00;font-family:monospace;font-size:11px');
+  };
+
+  // expose _assemble for console warriors who find it
+  $w._assemble=_assemble;
+
+  // boot
+  _boot();
+
+}(window,document);
+</script>
+
+
+</html>
